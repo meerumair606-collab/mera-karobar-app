@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Package, Search, AlertTriangle } from "lucide-react";
-import DataTable from "@\/components\/dashboard\/DataTable";
+import { Package, Search, AlertTriangle, Edit3 } from "lucide-react";
+import DataTable from "@/components/dashboard/DataTable";
 import { Loading, EmptyState } from "@/components/dashboard/Loading";
 
 export default function InventoryPage() {
@@ -10,6 +10,8 @@ export default function InventoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [adjustingId, setAdjustingId] = useState("");
+  const [adjustQty, setAdjustQty] = useState("");
 
   const loadProducts = async () => {
     try {
@@ -24,14 +26,17 @@ export default function InventoryPage() {
     loadProducts();
   }, []);
 
-  const handleStockAdjust = async (id, newStock) => {
+  const handleStockAdjust = async (id) => {
+    if (!adjustQty) return;
     try {
       const res = await fetch(`/api/products/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentStock: newStock }),
+        body: JSON.stringify({ currentStock: Number(adjustQty) }),
       });
       if (!res.ok) throw new Error("Update failed");
+      setAdjustingId("");
+      setAdjustQty("");
       loadProducts();
     } catch { setError("Failed to update stock"); }
   };
@@ -101,6 +106,7 @@ export default function InventoryPage() {
             <tbody className="divide-y divide-gray-100">
               {filtered.map((p) => {
                 const isLow = p.currentStock <= p.minStock;
+                const isAdjusting = adjustingId === p._id;
                 return (
                   <tr key={p._id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-4 py-3 text-gray-900">{p.name}</td>
@@ -117,17 +123,37 @@ export default function InventoryPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <input
-                        type="number"
-                        className="w-20 px-2 py-1.5 rounded-lg border border-gray-300 text-center"
-                        placeholder="Qty"
-                      />
-                      <button
-                        onClick={() => {}}
-                        className="ml-2 px-3 py-1.5 bg-teal-600 text-white text-xs rounded-lg hover:bg-teal-700 transition-colors"
-                      >
-                        Update
-                      </button>
+                      {isAdjusting ? (
+                        <div className="flex items-center justify-end gap-2">
+                          <input
+                            type="number"
+                            className="w-24 px-2 py-1.5 rounded-lg border border-gray-300 text-center"
+                            value={adjustQty}
+                            onChange={(e) => setAdjustQty(e.target.value)}
+                            placeholder="Qty"
+                            autoFocus
+                          />
+                          <button
+                            onClick={() => handleStockAdjust(p._id)}
+                            className="px-3 py-1.5 bg-teal-600 text-white text-xs rounded-lg hover:bg-teal-700 transition-colors"
+                          >
+                            Save
+                          </button>
+                          <button
+                            onClick={() => { setAdjustingId(""); setAdjustQty(""); }}
+                            className="px-3 py-1.5 bg-gray-200 text-gray-700 text-xs rounded-lg hover:bg-gray-300 transition-colors"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => { setAdjustingId(p._id); setAdjustQty(String(p.currentStock)); }}
+                          className="px-3 py-1.5 bg-teal-600 text-white text-xs rounded-lg hover:bg-teal-700 transition-colors"
+                        >
+                          Adjust
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );

@@ -45,6 +45,8 @@ export async function POST(request) {
       currentStock: Number(body.currentStock) || 0,
       minStock: Number(body.minStock) || 5,
       description: String(body.description || "").trim(),
+      imageUrl: String(body.imageUrl || "").trim(),
+      imagePublicId: String(body.imagePublicId || "").trim(),
       createdAt: new Date(),
       updatedAt: new Date(),
     };

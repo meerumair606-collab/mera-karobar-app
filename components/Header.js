@@ -8,7 +8,7 @@ export default function Header() {
           <div className="flex items-center gap-2">
             <span className="text-xl font-bold text-black dark:text-white tracking-tight">Karrobar.</span>
           </div>
-          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-600 dark:text-zinc-400">
+          <div className="hidden md:flex items-center gap-6 text-sm font-medium text-zinc-600 dark:text-zinc-400">
             <Link href="/" className="hover:text-zinc-900 dark:hover:text-white transition-colors">
               Home
             </Link>
@@ -17,6 +17,12 @@ export default function Header() {
             </Link>
             <Link href="/contact" className="hover:text-zinc-900 dark:hover:text-white transition-colors">
               Contact
+            </Link>
+            <Link
+              href="/login"
+              className="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+            >
+              Login
             </Link>
           </div>
         </div>

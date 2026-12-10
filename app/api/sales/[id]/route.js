@@ -9,7 +9,7 @@ export async function GET(request, { params }) {
 
     const sale = await db
       .collection("sales")
-      .findOne({ _id: new ObjectId(params.id) });
+      .findOne({ _id: new ObjectId((await params).id) });
 
     if (!sale) {
       return NextResponse.json(
@@ -42,7 +42,7 @@ export async function PUT(request, { params }) {
 
     const sale = await db
       .collection("sales")
-      .findOne({ _id: new ObjectId(params.id) });
+      .findOne({ _id: new ObjectId((await params).id) });
 
     if (!sale) {
       return NextResponse.json(
@@ -57,7 +57,7 @@ export async function PUT(request, { params }) {
 
     await db
       .collection("sales")
-      .updateOne({ _id: new ObjectId(params.id) }, { $set: updateData });
+      .updateOne({ _id: new ObjectId((await params).id) }, { $set: updateData });
 
     return NextResponse.json({
       success: true,
@@ -78,7 +78,7 @@ export async function DELETE(request, { params }) {
 
     const result = await db
       .collection("sales")
-      .deleteOne({ _id: new ObjectId(params.id) });
+      .deleteOne({ _id: new ObjectId((await params).id) });
 
     if (result.deletedCount === 0) {
       return NextResponse.json(

@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { Plus, Search, Truck } from "lucide-react";
-import Modal from "@\/components\/dashboard\/Modal";
-import DataTable from "@\/components\/dashboard\/DataTable";
+import Modal from "@/components/dashboard/Modal";
+import DataTable from "@/components/dashboard/DataTable";
 import { Loading, EmptyState } from "@/components/dashboard/Loading";
 
 export default function PurchasesPage() {
@@ -15,6 +15,16 @@ export default function PurchasesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [deleteId, setDeleteId] = useState("");
   const [search, setSearch] = useState("");
+
+  const [form, setForm] = useState({
+    supplierId: "",
+    items: [{ productId: "", quantity: 1, price: 0 }],
+    discount: 0,
+    tax: 0,
+    paidAmount: 0,
+    paymentMethod: "cash",
+    notes: "",
+  });
 
   const loadPurchases = async () => {
     try {
@@ -49,6 +59,22 @@ export default function PurchasesPage() {
     loadProducts();
   }, []);
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch("/api/purchases", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed");
+      setModalOpen(false);
+      setForm({ supplierId: "", items: [{ productId: "", quantity: 1, price: 0 }], discount: 0, tax: 0, paidAmount: 0, paymentMethod: "cash", notes: "" });
+      loadPurchases();
+    } catch (err) { setError(err.message); }
+  };
+
   const handleDelete = async () => {
     try {
       const res = await fetch(`/api/purchases/${deleteId}`, { method: "DELETE" });
@@ -63,6 +89,26 @@ export default function PurchasesPage() {
     String(p._id).includes(search)
   );
 
+  const addItem = () => {
+    setForm((prev) => ({ ...prev, items: [...prev.items, { productId: "", quantity: 1, price: 0 }] }));
+  };
+
+  const removeItem = (idx) => {
+    setForm((prev) => {
+      const items = [...prev.items];
+      items.splice(idx, 1);
+      return { ...prev, items };
+    });
+  };
+
+  const updateItem = (idx, field, value) => {
+    setForm((prev) => {
+      const items = [...prev.items];
+      items[idx] = { ...items[idx], [field]: value };
+      return { ...prev, items };
+    });
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -71,7 +117,7 @@ export default function PurchasesPage() {
           <p className="text-gray-500 text-sm">Record supplier purchases</p>
         </div>
         <button
-          onClick={() => setModalOpen(true)}
+          onClick={() => { setForm({ supplierId: "", items: [{ productId: "", quantity: 1, price: 0 }], discount: 0, tax: 0, paidAmount: 0, paymentMethod: "cash", notes: "" }); setModalOpen(true); }}
           className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors"
         >
           <Plus className="w-4 h-4" /> New Purchase
@@ -109,11 +155,11 @@ export default function PurchasesPage() {
       )}
 
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Record New Purchase" className="w-full max-w-3xl">
-        <form className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Supplier</label>
-              <select className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none">
+              <select required className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={form.supplierId} onChange={(e) => setForm({ ...form, supplierId: e.target.value })}>
                 <option value="">Select supplier</option>
                 {suppliers.map((s) => (
                   <option key={s._id} value={s._id}>{s.name}</option>
@@ -122,31 +168,58 @@ export default function PurchasesPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Discount (₨)</label>
-              <input type="number" className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" defaultValue={0} />
+              <input type="number" className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={form.discount} onChange={(e) => setForm({ ...form, discount: Number(e.target.value) || 0 })} />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Tax (₨)</label>
-              <input type="number" className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" defaultValue={0} />
+              <input type="number" className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={form.tax} onChange={(e) => setForm({ ...form, tax: Number(e.target.value) || 0 })} />
             </div>
           </div>
           <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
             <h3 className="text-sm font-medium text-gray-600 uppercase tracking-wider mb-3">Items</h3>
             <div className="space-y-3">
-              <div className="flex gap-2">
-                <select className="flex-1 px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none">
-                  <option value="">Select product</option>
-                  {products.map((p) => (
-                    <option key={p._id} value={p._id}>{p.name}</option>
-                  ))}
-                </select>
-                <input type="number" className="w-20 px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" placeholder="Qty" />
-                <input type="number" className="w-24 px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" placeholder="Price" />
-                <button type="button" className="text-red-500 hover:text-red-700">×</button>
-              </div>
-              <button type="button" className="text-sm text-teal-600 hover:text-teal-800 flex items-center gap-1 mt-2">
+              {form.items.map((item, idx) => (
+                <div key={idx} className="flex gap-2">
+                  <select className="flex-1 px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={item.productId} onChange={(e) => {
+                    const prod = products.find((p) => p._id === e.target.value);
+                    updateItem(idx, "productId", e.target.value);
+                    if (prod) {
+                      updateItem(idx, "productName", prod.name);
+                      updateItem(idx, "price", prod.purchasePrice || 0);
+                    }
+                  }}>
+                    <option value="">Select product</option>
+                    {products.map((p) => (
+                      <option key={p._id} value={p._id}>{p.name} - ₨{Number(p.purchasePrice).toLocaleString()}</option>
+                    ))}
+                  </select>
+                  <input type="number" className="w-20 px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={item.quantity} onChange={(e) => updateItem(idx, "quantity", Number(e.target.value) || 0)} placeholder="Qty" />
+                  <input type="number" className="w-24 px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={item.price} onChange={(e) => updateItem(idx, "price", Number(e.target.value) || 0)} placeholder="Price" />
+                  {form.items.length > 1 && (
+                    <button type="button" onClick={() => removeItem(idx)} className="text-red-500 hover:text-red-700">×</button>
+                  )}
+                </div>
+              ))}
+              <button type="button" onClick={addItem} className="text-sm text-teal-600 hover:text-teal-800 flex items-center gap-1 mt-2">
                 <Plus className="w-3 h-3" /> Add Item
               </button>
             </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Paid Amount (₨)</label>
+            <input type="number" className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={form.paidAmount} onChange={(e) => setForm({ ...form, paidAmount: Number(e.target.value) || 0 })} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+            <select className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}>
+              <option value="cash">Cash</option>
+              <option value="card">Card</option>
+              <option value="bank">Bank Transfer</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+            <textarea className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
           <div className="flex justify-end gap-3 pt-4">

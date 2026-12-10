@@ -1,18 +1,22 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus, Search, FileText, Trash2 } from "lucide-react";
-import Modal from "@\/components\/dashboard\/Modal";
-import DataTable from "@\/components\/dashboard\/DataTable";
+import { Plus, Search, FileText, Trash2, Users, AlertCircle } from "lucide-react";
+import Modal from "@/components/dashboard/Modal";
+import DataTable from "@/components/dashboard/DataTable";
 import { Loading, EmptyState } from "@/components/dashboard/Loading";
+
+const INITIAL_FORM = { invoiceNumber: "INV-0001", customerName: "", customerId: "", status: "pending", grandTotal: 0, notes: "" };
 
 export default function InvoicesPage() {
   const [invoices, setInvoices] = useState([]);
+  const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [deleteId, setDeleteId] = useState("");
+  const [form, setForm] = useState({ ...INITIAL_FORM });
 
   const loadInvoices = async () => {
     try {
@@ -22,10 +26,36 @@ export default function InvoicesPage() {
     } catch { setError("Failed to load invoices"); } finally { setLoading(false); }
   };
 
+  const loadCustomers = async () => {
+    try {
+      const res = await fetch("/api/customers");
+      const data = await res.json();
+      if (data.success) setCustomers(data.customers);
+    } catch {}
+  };
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadInvoices();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadCustomers();
   }, []);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch("/api/invoices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed");
+      setModalOpen(false);
+      setForm({ ...INITIAL_FORM });
+      loadInvoices();
+    } catch (err) { setError(err.message); }
+  };
 
   const handleDelete = async () => {
     try {
@@ -49,7 +79,7 @@ export default function InvoicesPage() {
           <p className="text-gray-500 text-sm">Manage sales invoices</p>
         </div>
         <button
-          onClick={() => setModalOpen(true)}
+          onClick={() => { setForm({ ...INITIAL_FORM }); setModalOpen(true); }}
           className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors"
         >
           <Plus className="w-4 h-4" /> New Invoice
@@ -92,19 +122,27 @@ export default function InvoicesPage() {
       )}
 
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Create Invoice" className="w-full max-w-2xl">
-        <form className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Invoice Number</label>
-              <input className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" defaultValue="INV-0001" readOnly />
+              <input className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none bg-gray-50" value={form.invoiceNumber} readOnly />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Customer Name</label>
-              <input required className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Customer</label>
+              <select required className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={form.customerId} onChange={(e) => {
+                const cust = customers.find((c) => c._id === e.target.value);
+                setForm({ ...form, customerId: e.target.value, customerName: cust?.name || "" });
+              }}>
+                <option value="">Select customer</option>
+                {customers.map((c) => (
+                  <option key={c._id} value={c._id}>{c.name}</option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-              <select className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none">
+              <select className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
                 <option value="pending">Pending</option>
                 <option value="paid">Paid</option>
                 <option value="partial">Partial</option>
@@ -113,13 +151,14 @@ export default function InvoicesPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Grand Total (₨)</label>
-              <input type="number" className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" defaultValue={0} />
+              <input type="number" className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={form.grandTotal} onChange={(e) => setForm({ ...form, grandTotal: Number(e.target.value) || 0 })} />
             </div>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
-            <textarea className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" rows={2} />
+            <textarea className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </div>
+          {error && <p className="text-sm text-red-600">{error}</p>}
           <div className="flex justify-end gap-3 pt-4">
             <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
             <button type="submit" className="px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors">Create Invoice</button>

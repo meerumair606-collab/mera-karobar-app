@@ -1,4 +1,3 @@
-
 import { ObjectId } from "mongodb";
 import clientPromise from "@/lib/mongodb";
 import { NextResponse } from "next/server";
@@ -49,9 +48,7 @@ export async function PUT(request, context) {
     const updateData = {
       name: String(body.name || "").trim(),
       phone: String(body.phone || "").trim(),
-      email: String(body.email || "").trim(),
       address: String(body.address || "").trim(),
-      openingBalance: Number(body.openingBalance) || 0,
       updatedAt: new Date(),
     };
 

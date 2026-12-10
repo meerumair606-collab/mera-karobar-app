@@ -16,14 +16,16 @@ import {
   LogOut,
   ChevronLeft,
   Menu,
+  Tag,
 } from "lucide-react";
 
 const navItems = [
   { name: "Overview", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Customers", href: "/dashboard/customers", icon: Users },
+  { name: "Categories", href: "/dashboard/categories", icon: Tag },
   { name: "Products", href: "/dashboard/products", icon: Box },
   { name: "Inventory", href: "/dashboard/inventory", icon: Package },
   { name: "Sales", href: "/dashboard/sales", icon: ShoppingCart },
+  { name: "Customers", href: "/dashboard/customers", icon: Users },
   { name: "Purchases", href: "/dashboard/purchases", icon: Truck },
   { name: "Suppliers", href: "/dashboard/suppliers", icon: Users },
   { name: "Income", href: "/dashboard/income", icon: CreditCard },

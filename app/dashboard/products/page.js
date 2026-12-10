@@ -5,8 +5,9 @@ import { Plus, Search, Trash2, Edit3, Package } from "lucide-react";
 import Modal from "@\/components\/dashboard\/Modal";
 import DataTable from "@\/components\/dashboard\/DataTable";
 import { Loading, EmptyState } from "@/components/dashboard/Loading";
+import ImageUpload from "@/components/dashboard/ImageUpload";
 
-const INITIAL_FORM = { name: "", sku: "", barcode: "", category: "", purchasePrice: 0, sellingPrice: 0, currentStock: 0, minStock: 5, description: "" };
+const INITIAL_FORM = { name: "", sku: "", barcode: "", category: "", purchasePrice: 0, sellingPrice: 0, currentStock: 0, minStock: 5, description: "", imageUrl: "", imagePublicId: "" };
 
 export default function ProductsPage() {
   const [products, setProducts] = useState([]);
@@ -152,6 +153,13 @@ export default function ProductsPage() {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
             <textarea className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Product Image</label>
+            <ImageUpload
+              value={form.imageUrl ? { url: form.imageUrl, public_id: form.imagePublicId } : null}
+              onChange={(v) => setForm({ ...form, imageUrl: v?.url || "", imagePublicId: v?.public_id || "" })}
+            />
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
           <div className="flex justify-end gap-3 pt-4">

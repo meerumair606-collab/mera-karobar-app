@@ -9,7 +9,7 @@ export async function GET(request, { params }) {
 
     const invoice = await db
       .collection("invoices")
-      .findOne({ _id: new ObjectId(params.id) });
+      .findOne({ _id: new ObjectId((await params).id) });
 
     if (!invoice) {
       return NextResponse.json(
@@ -42,7 +42,7 @@ export async function PUT(request, { params }) {
 
     const result = await db
       .collection("invoices")
-      .updateOne({ _id: new ObjectId(params.id) }, { $set: updateData });
+      .updateOne({ _id: new ObjectId((await params).id) }, { $set: updateData });
 
     if (result.matchedCount === 0) {
       return NextResponse.json(
@@ -70,7 +70,7 @@ export async function DELETE(request, { params }) {
 
     const result = await db
       .collection("invoices")
-      .deleteOne({ _id: new ObjectId(params.id) });
+      .deleteOne({ _id: new ObjectId((await params).id) });
 
     if (result.deletedCount === 0) {
       return NextResponse.json(

@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus, Search, Trash2, Edit3, Phone, Mail, MapPin, AlertCircle } from "lucide-react";
-import Modal from "@\/components\/dashboard\/Modal";
-import DataTable from "@\/components\/dashboard\/DataTable";
+import { Plus, Search, Users, Edit3, Trash2, Phone, MapPin, AlertCircle, DollarSign } from "lucide-react";
+import Modal from "@/components/dashboard/Modal";
+import DataTable from "@/components/dashboard/DataTable";
 import { Loading, EmptyState } from "@/components/dashboard/Loading";
-import Link from "next/link";
 
-const INITIAL_FORM = { name: "", phone: "", email: "", address: "", openingBalance: 0 };
+const INITIAL_FORM = { name: "", phone: "", initialBalance: 0, address: "" };
 
 export default function CustomersPage() {
   const [customers, setCustomers] = useState([]);
@@ -20,19 +19,17 @@ export default function CustomersPage() {
   const [search, setSearch] = useState("");
   const [deleteId, setDeleteId] = useState("");
 
+  const loadCustomers = async () => {
+    try {
+      const res = await fetch("/api/customers");
+      const data = await res.json();
+      if (data.success) setCustomers(data.customers);
+    } catch { setError("Failed to load customers"); } finally { setLoading(false); }
+  };
+
   useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await fetch("/api/customers");
-        const data = await res.json();
-        if (data.success) setCustomers(data.customers);
-      } catch {
-        setError("Failed to load customers");
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadCustomers();
   }, []);
 
   const handleSubmit = async (e) => {
@@ -51,19 +48,7 @@ export default function CustomersPage() {
       setForm({ ...INITIAL_FORM });
       setEditMode(false);
       loadCustomers();
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const loadCustomers = async () => {
-    try {
-      const res = await fetch("/api/customers");
-      const data = await res.json();
-      if (data.success) setCustomers(data.customers);
-    } catch {
-      setError("Failed to load customers");
-    }
+    } catch (err) { setError(err.message); }
   };
 
   const handleDelete = async () => {
@@ -72,9 +57,7 @@ export default function CustomersPage() {
       if (!res.ok) throw new Error("Delete failed");
       setDeleteId("");
       loadCustomers();
-    } catch {
-      setError("Failed to delete customer");
-    }
+    } catch { setError("Failed to delete customer"); }
   };
 
   const filtered = customers.filter((c) =>
@@ -82,8 +65,22 @@ export default function CustomersPage() {
     c.phone.includes(search)
   );
 
+  const totalCustomers = customers.length;
+  const totalReceivable = customers.reduce((sum, c) => sum + (c.currentBalance || 0), 0);
+
   return (
     <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div className="rounded-xl border border-gray-200 bg-white p-6">
+          <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">Total Customers</p>
+          <p className="text-2xl font-bold text-gray-900">{totalCustomers}</p>
+        </div>
+        <div className="rounded-xl border border-gray-200 bg-white p-6">
+          <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">Total Receivable Balance</p>
+          <p className="text-2xl font-bold text-teal-600">₨{totalReceivable.toLocaleString()}</p>
+        </div>
+      </div>
+
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Customers</h1>
@@ -117,11 +114,12 @@ export default function CustomersPage() {
           columns={[
             { key: "name", label: "Name", render: (r) => r.name },
             { key: "phone", label: "Phone", render: (r) => r.phone },
-            { key: "email", label: "Email", render: (r) => r.email || "-" },
-            { key: "openingBalance", label: "Opening Balance", render: (r) => `₨${Number(r.openingBalance || 0).toLocaleString()}` },
+            { key: "address", label: "Address", render: (r) => r.address || "-" },
+            { key: "initialBalance", label: "Initial Balance", render: (r) => `₨${Number(r.initialBalance || 0).toLocaleString()}` },
+            { key: "currentBalance", label: "Current Balance", render: (r) => `₨${Number(r.currentBalance || 0).toLocaleString()}` },
             { key: "actions", label: "Actions", render: (r) => (
               <div className="flex gap-2">
-                <button onClick={() => { setForm({ ...r, openingBalance: Number(r.openingBalance || 0) }); setEditingId(r._id); setEditMode(true); setModalOpen(true); }} className="text-teal-600 hover:text-teal-800 text-sm">Edit</button>
+                <button onClick={() => { setForm({ ...r, initialBalance: Number(r.initialBalance || 0) }); setEditingId(r._id); setEditMode(true); setModalOpen(true); }} className="text-teal-600 hover:text-teal-800 text-sm">Edit</button>
                 <button onClick={() => { setDeleteId(r._id); setModalOpen(true); }} className="text-red-600 hover:text-red-800 text-sm">Delete</button>
               </div>
             )},
@@ -142,16 +140,12 @@ export default function CustomersPage() {
               <input required className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <input type="email" className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Initial Balance (₨)</label>
+              <input type="number" className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={form.initialBalance} onChange={(e) => setForm({ ...form, initialBalance: e.target.value })} />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
               <input className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Opening Balance (₨)</label>
-              <input type="number" className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 outline-none" value={form.openingBalance} onChange={(e) => setForm({ ...form, openingBalance: e.target.value })} />
             </div>
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
