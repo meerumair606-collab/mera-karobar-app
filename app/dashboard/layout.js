@@ -7,11 +7,13 @@ export default function DashboardLayout({ children }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <TopBar onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)} />
+    <div className="min-h-screen bg-gray-50 flex">
       <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
-      <div className="flex-1 p-6 lg:pl-64 lg:p-8">
-        {children}
+      <div className="flex-1 flex flex-col min-w-0">
+        <TopBar onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)} />
+        <main className="flex-1 p-6 lg:p-8 overflow-auto">
+          {children}
+        </main>
       </div>
     </div>
   );

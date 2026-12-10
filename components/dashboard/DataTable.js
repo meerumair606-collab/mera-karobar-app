@@ -40,8 +40,8 @@ export default function DataTable({ columns, data, loading = false, emptyMessage
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100">
-          {data.map((row) => (
-            <tr key={row._id || row.id} className="hover:bg-gray-50 transition-colors">
+          {data.map((row, index) => (
+            <tr key={row?._id || row?.id || row?.sku || index} className="hover:bg-gray-50 transition-colors">
               {columns.map((col) => {
                 const value = col.render ? col.render(row) : row[col.key];
                 return (

@@ -112,7 +112,7 @@ export default function OverviewPage() {
         <p className="text-gray-600 my-3">{error}</p>
         <button
           onClick={loadDashboard}
-          className="px-5 py-2 bg-teal-600 text-white rounded-lg"
+          className="px-5 py-2 bg-indigo-600 text-white rounded-lg"
         >
           Try Again
         </button>
@@ -163,7 +163,7 @@ export default function OverviewPage() {
 
           <button
             onClick={printReport}
-            className="flex items-center gap-2 px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700"
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
           >
             <Printer size={17} />
             Print Report
@@ -240,7 +240,7 @@ export default function OverviewPage() {
 
       <div className="rounded-xl border bg-white p-6">
         <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
-          <Activity className="text-teal-600" />
+          <Activity className="text-indigo-600" />
           Recent Transactions
         </h2>
 
