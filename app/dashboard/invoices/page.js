@@ -1,44 +1,51 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus, Search, FileText, Trash2, Users, AlertCircle } from "lucide-react";
+import { Plus, Search, FileText, Trash2, Eye } from "lucide-react";
 import Modal from "@/components/dashboard/Modal";
 import DataTable from "@/components/dashboard/DataTable";
 import { Loading, EmptyState } from "@/components/dashboard/Loading";
+import InvoicePreview from "@/components/dashboard/InvoicePreview";
 
 const INITIAL_FORM = { invoiceNumber: "INV-0001", customerName: "", customerId: "", status: "pending", grandTotal: 0, notes: "" };
 
 export default function InvoicesPage() {
   const [invoices, setInvoices] = useState([]);
   const [customers, setCustomers] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [sales, setSales] = useState([]);
+  const [purchases, setPurchases] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [deleteId, setDeleteId] = useState("");
+  const [invoicePreview, setInvoicePreview] = useState(null);
   const [form, setForm] = useState({ ...INITIAL_FORM });
 
-  const loadInvoices = async () => {
+  const loadData = async () => {
     try {
-      const res = await fetch("/api/invoices");
-      const data = await res.json();
-      if (data.success) setInvoices(data.invoices);
-    } catch { setError("Failed to load invoices"); } finally { setLoading(false); }
-  };
-
-  const loadCustomers = async () => {
-    try {
-      const res = await fetch("/api/customers");
-      const data = await res.json();
-      if (data.success) setCustomers(data.customers);
-    } catch {}
+      const endpoints = ["/api/invoices", "/api/sales", "/api/purchases", "/api/customers", "/api/suppliers"];
+      const responses = await Promise.all(endpoints.map((endpoint) => fetch(endpoint)));
+      const results = await Promise.all(responses.map((response) => response.json()));
+      const failedIndex = responses.findIndex((response, index) => !response.ok || !results[index].success);
+      if (failedIndex !== -1) {
+        throw new Error(results[failedIndex].message || results[failedIndex].error || "Failed to load invoice records");
+      }
+      setInvoices(results[0].invoices);
+      setSales(results[1].sales);
+      setPurchases(results[2].purchases);
+      setCustomers(results[3].customers);
+      setSuppliers(results[4].suppliers);
+      setError("");
+    } catch (err) {
+      setError(err.message || "Failed to load invoice records");
+    } finally { setLoading(false); }
   };
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadInvoices();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadCustomers();
+    loadData();
   }, []);
 
   const handleSubmit = async (e) => {
@@ -53,7 +60,7 @@ export default function InvoicesPage() {
       if (!res.ok) throw new Error(data.message || "Failed");
       setModalOpen(false);
       setForm({ ...INITIAL_FORM });
-      loadInvoices();
+      loadData();
     } catch (err) { setError(err.message); }
   };
 
@@ -62,13 +69,117 @@ export default function InvoicesPage() {
       const res = await fetch(`/api/invoices/${deleteId}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Delete failed");
       setDeleteId("");
-      loadInvoices();
+      loadData();
     } catch { setError("Failed to delete invoice"); }
   };
 
-  const filtered = invoices.filter((i) =>
-    i.invoiceNumber.toLowerCase().includes(search.toLowerCase()) ||
-    i.customerName.toLowerCase().includes(search.toLowerCase())
+  const transactionInvoices = [
+    ...sales.flatMap((sale) => {
+      const customer = customers.find((item) => item._id === String(sale.customerId));
+      const invoiceNumber = `SALE-${String(sale._id).toUpperCase()}`;
+      const party = {
+        name: sale.customerName || customer?.name || "Walk-in Customer",
+        phone: customer?.phone || "",
+        email: customer?.email || "",
+        address: customer?.address || "",
+      };
+      const details = {
+        kind: "sale",
+        invoiceNumber,
+        createdAt: sale.createdAt,
+        party,
+        items: sale.items || [],
+        subtotal: sale.subtotal,
+        discount: sale.discount,
+        tax: sale.tax,
+        grandTotal: sale.grandTotal,
+        paidAmount: sale.paidAmount,
+        remainingBalance: sale.remainingBalance,
+        paymentMethod: sale.paymentMethod,
+        status: sale.status,
+        notes: sale.notes,
+      };
+
+      return [
+        {
+          _id: `buyer-${sale._id}`,
+          invoiceNumber,
+          recordType: "Buyer",
+          partyName: party.name,
+          grandTotal: sale.grandTotal,
+          status: sale.status,
+          createdAt: sale.createdAt,
+          preview: { ...details, copy: "Buyer Copy", title: "Sales Invoice" },
+        },
+        {
+          _id: `seller-${sale._id}`,
+          invoiceNumber,
+          recordType: "Seller copy",
+          partyName: party.name,
+          grandTotal: sale.grandTotal,
+          status: sale.status,
+          createdAt: sale.createdAt,
+          preview: { ...details, copy: "Seller Copy", title: "Seller Copy - Sales Invoice" },
+        },
+      ];
+    }),
+    ...purchases.map((purchase) => {
+      const supplier = suppliers.find((item) => item._id === String(purchase.supplierId));
+      const party = {
+        name: purchase.supplierName || supplier?.name || "Supplier",
+        phone: supplier?.phone || "",
+        email: supplier?.email || "",
+        address: supplier?.address || "",
+      };
+      return {
+        _id: `supplier-${purchase._id}`,
+        invoiceNumber: `PUR-${String(purchase._id).toUpperCase()}`,
+        recordType: "Supplier",
+        partyName: party.name,
+        grandTotal: purchase.grandTotal,
+        status: purchase.status,
+        createdAt: purchase.createdAt,
+        preview: {
+          kind: "supplier",
+          title: "Supplier Purchase Invoice",
+          invoiceNumber: `PUR-${String(purchase._id).toUpperCase()}`,
+          createdAt: purchase.createdAt,
+          party,
+          items: purchase.items || [],
+          subtotal: purchase.subtotal,
+          discount: purchase.discount,
+          tax: purchase.tax,
+          grandTotal: purchase.grandTotal,
+          paidAmount: purchase.paidAmount,
+          remainingBalance: purchase.remainingBalance,
+          paymentMethod: purchase.paymentMethod,
+          status: purchase.status,
+          notes: purchase.notes,
+        },
+      };
+    }),
+  ];
+
+  const savedInvoices = invoices.map((invoice) => ({
+    ...invoice,
+    recordType: "Manual",
+    partyName: invoice.customerName || "—",
+    preview: {
+      ...invoice,
+      kind: "manual",
+      title: "Sales Invoice",
+      copy: "Invoice",
+      party: { name: invoice.customerName || "—" },
+      paidAmount: invoice.paidAmount || 0,
+      remainingBalance: invoice.remainingBalance ?? invoice.grandTotal,
+    },
+  }));
+  const allInvoices = [...transactionInvoices, ...savedInvoices].sort(
+    (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+  );
+  const filtered = allInvoices.filter((invoice) =>
+    String(invoice.invoiceNumber || "").toLowerCase().includes(search.toLowerCase()) ||
+    String(invoice.partyName || "").toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -76,7 +187,7 @@ export default function InvoicesPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Invoices</h1>
-          <p className="text-gray-500 text-sm">Manage sales invoices</p>
+          <p className="text-gray-500 text-sm">View buyer, seller, supplier, and manual invoices</p>
         </div>
         <button
           onClick={() => { setForm({ ...INITIAL_FORM }); setModalOpen(true); }}
@@ -97,24 +208,44 @@ export default function InvoicesPage() {
         />
       </div>
 
+      {error && <p className="text-sm text-red-600">{error}</p>}
+
       {loading ? (
         <Loading />
       ) : filtered.length === 0 ? (
-        <EmptyState title="No invoices" description="Create your first invoice" icon={FileText} />
+        <EmptyState title="No invoices" description="Invoices from sales and purchases will appear here" icon={FileText} />
       ) : (
         <DataTable
           columns={[
+            { key: "recordType", label: "Type", render: (r) => r.recordType },
             { key: "invoiceNumber", label: "Invoice #", render: (r) => r.invoiceNumber },
-            { key: "customerName", label: "Customer", render: (r) => r.customerName },
+            { key: "partyName", label: "Buyer / Supplier", render: (r) => r.partyName },
             { key: "grandTotal", label: "Total", render: (r) => `₨${Number(r.grandTotal).toLocaleString()}` },
             { key: "status", label: "Status", render: (r) => (
               <span className={`px-2 py-1 rounded-full text-xs font-medium ${r.status === "paid" ? "bg-green-100 text-green-600" : r.status === "partial" ? "bg-orange-100 text-orange-600" : "bg-red-100 text-red-600"}`}>
-                {r.status}
+                {r.status || "pending"}
               </span>
             )},
             { key: "date", label: "Date", render: (r) => new Date(r.createdAt).toLocaleDateString() },
             { key: "actions", label: "Actions", render: (r) => (
-              <button onClick={() => { setDeleteId(r._id); setModalOpen(true); }} className="text-red-600 hover:text-red-800 text-sm">Delete</button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setInvoicePreview(r.preview)}
+                  className="flex items-center gap-1 text-teal-600 hover:text-teal-800 text-sm"
+                >
+                  <Eye className="h-4 w-4" /> View
+                </button>
+                {r.recordType === "Manual" && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteId(r._id)}
+                    className="flex items-center gap-1 text-red-600 hover:text-red-800 text-sm"
+                  >
+                    <Trash2 className="h-4 w-4" /> Delete
+                  </button>
+                )}
+              </div>
             )},
           ]}
           data={filtered}
@@ -173,6 +304,7 @@ export default function InvoicesPage() {
           <button onClick={handleDelete} className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">Delete</button>
         </div>
       </Modal>
+      <InvoicePreview invoice={invoicePreview} onClose={() => setInvoicePreview(null)} />
     </div>
   );
 }
