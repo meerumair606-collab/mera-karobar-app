@@ -1,5 +1,6 @@
+import { v2 as cloudinary } from "cloudinary";
 import { NextResponse } from "next/server";
-import { uploadBuffer } from "@/lib/cloudinary";
+import "@/lib/cloudinary";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_SIZE = 5 * 1024 * 1024;
@@ -23,8 +24,10 @@ export async function POST(request) {
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+    const base64 = buffer.toString("base64");
+    const dataUri = `data:${file.type};base64,${base64}`;
 
-    const result = await uploadBuffer(buffer, "mera-karobar");
+    const result = await cloudinary.uploader.upload(dataUri, { folder: "mera-karobar", resource_type: "image" });
 
     return NextResponse.json({
       success: true,
