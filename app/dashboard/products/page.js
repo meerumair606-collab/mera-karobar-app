@@ -98,6 +98,7 @@ export default function ProductsPage() {
       ) : (
         <DataTable
           columns={[
+            { key: "image", label: "Image", render: (r) => r.imageUrl ? <img src={r.imageUrl} alt={r.name} className="w-10 h-10 object-cover rounded-lg" /> : <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center text-slate-400 text-xs">No img</div> },
             { key: "name", label: "Name", render: (r) => r.name },
             { key: "sku", label: "SKU", render: (r) => r.sku },
             { key: "category", label: "Category", render: (r) => r.category || "-" },

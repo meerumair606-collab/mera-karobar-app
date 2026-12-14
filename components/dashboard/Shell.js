@@ -28,6 +28,7 @@ const sections = [
     { name: "Inventory", href: "/dashboard/inventory", icon: Package },
   ]},
   { title: "Transactions", items: [
+    { name: "POS", href: "/dashboard/pos", icon: ShoppingCart },
     { name: "Sales", href: "/dashboard/sales", icon: ShoppingCart },
     { name: "Purchases", href: "/dashboard/purchases", icon: Truck },
     { name: "Invoices", href: "/dashboard/invoices", icon: FileText },

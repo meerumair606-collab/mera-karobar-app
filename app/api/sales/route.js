@@ -33,6 +33,7 @@ export async function POST(request) {
     const body = await request.json();
     const {
       customerId,
+      customerName,
       items,
       discount = 0,
       tax = 0,
@@ -41,9 +42,9 @@ export async function POST(request) {
       notes = "",
     } = body;
 
-    if (!customerId || !items || items.length === 0) {
+    if (!items || items.length === 0) {
       return NextResponse.json(
-        { success: false, message: "Customer and items are required" },
+        { success: false, message: "Items are required" },
         { status: 400 }
       );
     }
@@ -91,7 +92,8 @@ export async function POST(request) {
     const remainingBalance = grandTotal - Number(paidAmount);
 
     const sale = {
-      customerId: new ObjectId(customerId),
+      customerId: customerId ? new ObjectId(customerId) : null,
+      customerName: String(customerName || "Walk-in Customer").trim(),
       items: saleItems,
       subtotal,
       discount: Number(discount),

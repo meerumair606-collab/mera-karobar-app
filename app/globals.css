@@ -102,3 +102,18 @@ select:disabled {
     display: none !important;
   }
 }
+
+@media print {
+  body * { visibility: hidden !important; }
+  #thermal-receipt, #thermal-receipt * {
+    visibility: visible !important;
+    display: block !important;
+    position: static !important;
+    width: 76mm;
+    margin: 0 auto;
+    color: #000 !important;
+    background: #fff !important;
+  }
+  @page { margin: 0; size: 80mm auto; }
+}
+

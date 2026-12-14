@@ -14,7 +14,11 @@ export async function GET() {
       totalCustomers,
       totalProducts,
       lowStockProducts,
+      totalPurchases,
+      totalPurchaseAmount,
+      totalSuppliers,
       recentSales,
+      recentPurchases,
     ] = await Promise.all([
       db.collection("sales").countDocuments({}),
       db.collection("sales").aggregate([
@@ -28,12 +32,19 @@ export async function GET() {
       db.collection("products").countDocuments({
         $expr: { $lte: ["$currentStock", "$minStock"] },
       }),
+      db.collection("purchases").countDocuments({}),
+      db.collection("purchases").aggregate([
+        { $group: { _id: null, total: { $sum: "$grandTotal" } } },
+      ]).toArray(),
+      db.collection("suppliers").countDocuments({}),
       db.collection("sales").find({}).sort({ createdAt: -1 }).limit(5).toArray(),
+      db.collection("purchases").find({}).sort({ createdAt: -1 }).limit(5).toArray(),
     ]);
 
     const revenue = totalRevenue[0]?.total || 0;
     const expenses = totalExpenses[0]?.total || 0;
-    const netProfit = revenue - expenses;
+    const purchases = totalPurchaseAmount[0]?.total || 0;
+    const netProfit = revenue - expenses - purchases;
 
     return NextResponse.json({
       success: true,
@@ -45,9 +56,12 @@ export async function GET() {
         totalCustomers,
         totalProducts,
         lowStockProducts,
+        totalPurchases: purchases,
+        totalSuppliers,
         pendingPayments: 0,
       },
       recentSales,
+      recentPurchases,
     });
   } catch (error) {
     return NextResponse.json(
