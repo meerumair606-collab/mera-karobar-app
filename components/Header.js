@@ -1,28 +1,24 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import KarrobarLogo from "@/components/KarrobarLogo";
 
 export default function Header() {
   return (
-    <header className="sticky top-0 z-50 w-full bg-white/90 backdrop-blur border-b border-black/[.06] dark:bg-black/[.9] dark:border-white/[.06]">
+    <header className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur border-b border-slate-200/60">
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          <div className="flex items-center gap-2">
-            <span className="text-xl font-bold text-black dark:text-white tracking-tight">Karrobar.</span>
+          <Link href="/" className="flex items-center gap-2">
+            <KarrobarLogo size="sm" />
+          </Link>
+          <div className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+            <Link href="/" className="hover:text-indigo-600 transition-colors">Home</Link>
+            <Link href="/about" className="hover:text-indigo-600 transition-colors">About</Link>
+            <Link href="/contact" className="hover:text-indigo-600 transition-colors">Contact</Link>
           </div>
-          <div className="hidden md:flex items-center gap-6 text-sm font-medium text-zinc-600 dark:text-zinc-400">
-            <Link href="/" className="hover:text-zinc-900 dark:hover:text-white transition-colors">
-              Home
-            </Link>
-            <Link href="/about" className="hover:text-zinc-900 dark:hover:text-white transition-colors">
-              About
-            </Link>
-            <Link href="/contact" className="hover:text-zinc-900 dark:hover:text-white transition-colors">
-              Contact
-            </Link>
-            <Link
-              href="/login"
-              className="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-            >
-              Login
+          <div className="flex items-center gap-3">
+            <Link href="/login" className="text-sm font-medium text-slate-700 hover:text-indigo-600 transition">Login</Link>
+            <Link href="/login" className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow-md shadow-indigo-500/30 transition flex items-center gap-1">
+              Get Started <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>

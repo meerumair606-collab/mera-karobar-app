@@ -128,7 +128,7 @@ export default function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white">
+      <footer className="border-t border-slate-200 bg-white relative z-10">
         <div className="max-w-7xl mx-auto px-6 py-10 grid md:grid-cols-4 gap-8 text-sm">
           <div>
             <div className="flex items-center gap-2 mb-3">
@@ -137,14 +137,14 @@ export default function Home() {
             <p className="text-slate-500">Modern business management for growing teams.</p>
           </div>
           {[
-            { title: "Product", links: ["Features", "Pricing", "Updates"] },
-            { title: "Company", links: ["About", "Contact", "Careers"] },
-            { title: "Legal", links: ["Privacy", "Terms", "Security"] },
+            { title: "Product", links: [{ label: "Features", href: "/#features" }, { label: "Pricing", href: "/pricing" }, { label: "Updates", href: "/updates" }] },
+            { title: "Company", links: [{ label: "About", href: "/about" }, { label: "Contact", href: "/contact" }, { label: "Careers", href: "/careers" }] },
+            { title: "Legal", links: [{ label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" }, { label: "Security", href: "/security" }] },
           ].map(col => (
             <div key={col.title}>
               <h4 className="font-semibold mb-3">{col.title}</h4>
               <ul className="space-y-2 text-slate-500">
-                {col.links.map(l => <li key={l} className="hover:text-indigo-600 cursor-pointer transition">{l}</li>)}
+                {col.links.map(l => <li key={l.label}><Link href={l.href} className="hover:text-indigo-600 transition">{l.label}</Link></li>)}
               </ul>
             </div>
           ))}
