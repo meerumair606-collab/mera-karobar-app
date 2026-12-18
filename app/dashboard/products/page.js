@@ -6,6 +6,7 @@ import Modal from "@\/components\/dashboard\/Modal";
 import DataTable from "@\/components\/dashboard\/DataTable";
 import { Loading, EmptyState } from "@/components/dashboard/Loading";
 import ImageUpload from "@/components/dashboard/ImageUpload";
+import ExportButtons from "@/components/ExportButtons";
 
 const INITIAL_FORM = { name: "", sku: "", barcode: "", category: "", purchasePrice: 0, sellingPrice: 0, currentStock: 0, minStock: 5, description: "", imageUrl: "", imagePublicId: "" };
 
@@ -72,12 +73,32 @@ export default function ProductsPage() {
           <h1 className="text-2xl font-bold text-gray-900">Products</h1>
           <p className="text-gray-500 text-sm">Manage your product catalog</p>
         </div>
-        <button
-          onClick={() => { setEditMode(false); setForm({ ...INITIAL_FORM }); setModalOpen(true); }}
-          className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors"
-        >
-          <Plus className="w-4 h-4" /> Add Product
-        </button>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <ExportButtons
+            title="Products"
+            fileName="products"
+            columns={[
+              { key: "name", label: "Name" },
+              { key: "sku", label: "SKU" },
+              { key: "category", label: "Category" },
+              { key: "sellingPrice", label: "Price" },
+              { key: "currentStock", label: "Stock" },
+            ]}
+            data={filtered.map((product) => ({
+              name: product.name,
+              sku: product.sku,
+              category: product.category || "-",
+              sellingPrice: `Rs. ${Number(product.sellingPrice).toLocaleString()}`,
+              currentStock: product.currentStock,
+            }))}
+          />
+          <button
+            onClick={() => { setEditMode(false); setForm({ ...INITIAL_FORM }); setModalOpen(true); }}
+            className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors"
+          >
+            <Plus className="w-4 h-4" /> Add Product
+          </button>
+        </div>
       </div>
 
       <div className="relative">

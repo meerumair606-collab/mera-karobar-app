@@ -5,6 +5,7 @@ import { Plus, Search, CreditCard, Trash2 } from "lucide-react";
 import Modal from "@\/components\/dashboard\/Modal";
 import DataTable from "@\/components\/dashboard\/DataTable";
 import { Loading, EmptyState } from "@/components/dashboard/Loading";
+import ExportButtons from "@/components/ExportButtons";
 
 export default function PaymentsPage() {
   const [payments, setPayments] = useState([]);
@@ -65,12 +66,32 @@ export default function PaymentsPage() {
           <h1 className="text-2xl font-bold text-gray-900">Payments</h1>
           <p className="text-gray-500 text-sm">Record customer and supplier payments</p>
         </div>
-        <button
-          onClick={() => { setForm({ type: "customer", amount: 0, date: "", paymentMethod: "cash", description: "", customerId: "", supplierId: "" }); setModalOpen(true); }}
-          className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors"
-        >
-          <Plus className="w-4 h-4" /> Record Payment
-        </button>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <ExportButtons
+            title="Payments"
+            fileName="payments"
+            columns={[
+              { key: "type", label: "Type" },
+              { key: "amount", label: "Amount" },
+              { key: "date", label: "Date" },
+              { key: "paymentMethod", label: "Method" },
+              { key: "description", label: "Description" },
+            ]}
+            data={filtered.map((payment) => ({
+              type: payment.type === "customer" ? "Customer Payment" : "Supplier Payment",
+              amount: `Rs. ${Number(payment.amount).toLocaleString()}`,
+              date: new Date(payment.date).toLocaleDateString(),
+              paymentMethod: payment.paymentMethod,
+              description: payment.description || "-",
+            }))}
+          />
+          <button
+            onClick={() => { setForm({ type: "customer", amount: 0, date: "", paymentMethod: "cash", description: "", customerId: "", supplierId: "" }); setModalOpen(true); }}
+            className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors"
+          >
+            <Plus className="w-4 h-4" /> Record Payment
+          </button>
+        </div>
       </div>
 
       <div className="relative">

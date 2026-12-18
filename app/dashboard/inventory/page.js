@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Package, Search, AlertTriangle, Edit3 } from "lucide-react";
 import DataTable from "@/components/dashboard/DataTable";
 import { Loading, EmptyState } from "@/components/dashboard/Loading";
+import ExportButtons from "@/components/ExportButtons";
 
 export default function InventoryPage() {
   const [products, setProducts] = useState([]);
@@ -56,6 +57,24 @@ export default function InventoryPage() {
           <h1 className="text-2xl font-bold text-gray-900">Inventory</h1>
           <p className="text-gray-500 text-sm">Track stock levels and product movement</p>
         </div>
+        <ExportButtons
+          title="Inventory"
+          fileName="inventory"
+          columns={[
+            { key: "name", label: "Product" },
+            { key: "sku", label: "SKU" },
+            { key: "currentStock", label: "Current Stock" },
+            { key: "minStock", label: "Min Stock" },
+            { key: "status", label: "Status" },
+          ]}
+          data={filtered.map((product) => ({
+            name: product.name,
+            sku: product.sku,
+            currentStock: product.currentStock,
+            minStock: product.minStock,
+            status: product.currentStock <= product.minStock ? "Low Stock" : "OK",
+          }))}
+        />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">

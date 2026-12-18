@@ -5,6 +5,7 @@ import { Plus, Search, ShoppingCart, Edit3, Trash2 } from "lucide-react";
 import Modal from "@\/components\/dashboard\/Modal";
 import DataTable from "@\/components\/dashboard\/DataTable";
 import { Loading, EmptyState } from "@/components/dashboard/Loading";
+import ExportButtons from "@/components/ExportButtons";
 
 export default function SalesPage() {
   const [sales, setSales] = useState([]);
@@ -121,12 +122,36 @@ export default function SalesPage() {
           <h1 className="text-2xl font-bold text-gray-900">Sales</h1>
           <p className="text-gray-500 text-sm">Manage sales transactions</p>
         </div>
-        <button
-          onClick={() => setSaleModal(true)}
-          className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors"
-        >
-          <Plus className="w-4 h-4" /> New Sale
-        </button>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <ExportButtons
+            title="Sales"
+            fileName="sales"
+            columns={[
+              { key: "saleNumber", label: "Sale #" },
+              { key: "customerName", label: "Customer" },
+              { key: "grandTotal", label: "Total" },
+              { key: "paidAmount", label: "Paid" },
+              { key: "remainingBalance", label: "Balance" },
+              { key: "status", label: "Status" },
+              { key: "date", label: "Date" },
+            ]}
+            data={filtered.map((sale) => ({
+              saleNumber: `#${String(sale._id).slice(-6)}`,
+              customerName: sale.customerName || "Walk-in",
+              grandTotal: `Rs. ${Number(sale.grandTotal).toLocaleString()}`,
+              paidAmount: `Rs. ${Number(sale.paidAmount).toLocaleString()}`,
+              remainingBalance: `Rs. ${Number(sale.remainingBalance).toLocaleString()}`,
+              status: sale.status || "pending",
+              date: new Date(sale.createdAt).toLocaleDateString(),
+            }))}
+          />
+          <button
+            onClick={() => setSaleModal(true)}
+            className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors"
+          >
+            <Plus className="w-4 h-4" /> New Sale
+          </button>
+        </div>
       </div>
 
       <div className="relative">

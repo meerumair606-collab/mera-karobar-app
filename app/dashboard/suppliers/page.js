@@ -5,6 +5,7 @@ import { Plus, Search, Users, Edit3, Trash2 } from "lucide-react";
 import Modal from "@\/components\/dashboard\/Modal";
 import DataTable from "@\/components\/dashboard\/DataTable";
 import { Loading, EmptyState } from "@/components/dashboard/Loading";
+import ExportButtons from "@/components/ExportButtons";
 
 export default function SuppliersPage() {
   const [suppliers, setSuppliers] = useState([]);
@@ -69,12 +70,32 @@ export default function SuppliersPage() {
           <h1 className="text-2xl font-bold text-gray-900">Suppliers</h1>
           <p className="text-gray-500 text-sm">Manage your supplier contacts</p>
         </div>
-        <button
-          onClick={() => { setEditMode(false); setForm({ name: "", contactPerson: "", phone: "", email: "", address: "", openingBalance: 0 }); setModalOpen(true); }}
-          className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors"
-        >
-          <Plus className="w-4 h-4" /> Add Supplier
-        </button>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <ExportButtons
+            title="Suppliers"
+            fileName="suppliers"
+            columns={[
+              { key: "name", label: "Name" },
+              { key: "contactPerson", label: "Contact Person" },
+              { key: "phone", label: "Phone" },
+              { key: "email", label: "Email" },
+              { key: "openingBalance", label: "Balance" },
+            ]}
+            data={filtered.map((supplier) => ({
+              name: supplier.name,
+              contactPerson: supplier.contactPerson || "-",
+              phone: supplier.phone,
+              email: supplier.email || "-",
+              openingBalance: `Rs. ${Number(supplier.openingBalance || 0).toLocaleString()}`,
+            }))}
+          />
+          <button
+            onClick={() => { setEditMode(false); setForm({ name: "", contactPerson: "", phone: "", email: "", address: "", openingBalance: 0 }); setModalOpen(true); }}
+            className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors"
+          >
+            <Plus className="w-4 h-4" /> Add Supplier
+          </button>
+        </div>
       </div>
 
       <div className="relative">
